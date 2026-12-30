@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which Card? SG miles picker</title>
+<meta name="claude:search" content="A Singapore miles credit card picker. Tick the cards you hold, describe a purchase and how you pay, and see which card earns the most miles. It also has a monthly planner that splits your spending across cards. Compact tabbed form with ranked results.">
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--ink:#17211c;--mut:#5d6a63;--line:#dde1da;--acc:#0b6b50;--soft:#e4f1ea;--warn:#8a5a00}
+@media(prefers-color-scheme:dark){:root{--bg:#111613;--card:#1a211d;--ink:#e8eee9;--mut:#9aa79f;--line:#2d3731;--acc:#56c9a2;--soft:#1d332a;--warn:#e2b55c}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 16px 60px}h1{margin:0;font-size:1.6rem}h2{font-size:1.05rem;margin:0 0 10px}
+.mut{color:var(--mut);font-size:.87rem}section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+label{display:block;font-weight:600;font-size:.9rem;margin:12px 0 4px}
+input[type=text],input[type=number],select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
+nav{display:flex;gap:6px;margin-top:14px}nav button{flex:1;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+nav button[aria-selected=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.best{background:var(--soft);border:2px solid var(--acc)}.best .name{font-size:1.3rem;font-weight:700}
+.big{font-size:2rem;font-weight:800;color:var(--acc)}
+.alt{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.alt b{text-align:right;white-space:nowrap}
+.warn{color:var(--warn);font-size:.87rem;margin:6px 0 0}
+.chip{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--acc);font-size:.82rem;font-weight:600}
+.c{border-top:1px solid var(--line);padding:8px 0}.c>label,.chk{display:flex;gap:10px;align-items:center;margin:0;font-weight:500}.c>label{font-weight:600}
+.opts{margin:6px 0 0 28px;font-size:.87rem}.opts label{font-weight:400;margin:8px 0 2px}.opts .chk{margin-top:8px}
+.prow{border-top:1px solid var(--line);padding-bottom:6px}.prow:first-child{border-top:0}
+ul{margin:6px 0 0;padding-left:18px}li{margin:3px 0}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Which card?</h1>
+<div class="mut">Most miles per purchase, for Singapore. Rates last checked <span id="ver"></span>.</div>
+<nav role="tablist"><button role="tab" data-tab="pick" aria-selected="true">Pick a card</button><button role="tab" data-tab="plan" aria-selected="false">Monthly plan</button><button role="tab" data-tab="mine" aria-selected="false">My cards</button></nav>
+
+<div id="tab-pick">
+<section>
+<label for="what" style="margin-top:0">What are you paying for?</label>
+<input type="text" id="what" placeholder="e.g. Grab ride, NTUC, Shopee, MRT" autocomplete="off"><div id="matched"></div>
+<label for="cat">Category</label><select id="cat"></select>
+<label for="how">How are you paying?</label><select id="how"></select>
+<div class="row"><div><label for="amt">Amount (S$)</label><input type="number" id="amt" min="0" step="0.01" value="50" inputmode="decimal"></div>
+<div><label for="cur">Currency</label><select id="cur"></select></div></div>
+</section>
+<div id="out" aria-live="polite"></div>
+</div>
+
+<div id="tab-plan" hidden>
+<section><h2>Your usual month</h2><p class="mut" style="margin:0">Enter what you spend in a month. I'll split it across your cards, filling each bonus cap with the purchases that need it most.</p>
+<div id="plan-rows"></div></section>
+<div id="plan-out" aria-live="polite"></div>
+</div>
+
+<div id="tab-mine" hidden>
+<section><h2>My cards</h2>
+<p class="mut" style="margin:0">Tick what you hold. For capped cards, enter the bonus spend already used this month so the ranking stays honest. Saved in this browser only.</p>
+<label for="cpm">What is a mile worth to you? (cents)</label><input type="number" id="cpm" min="0" step="0.1" value="1.5" inputmode="decimal">
+<div id="cards" style="margin-top:12px"></div></section>
+</div>
+
+<p class="mut">These are estimates, not advice. The bank goes by the merchant's category code (MCC), which can differ from what you'd expect, and terms change often, so check your card's current terms before a large purchase. Sign-up offers and portal bonuses (Agoda, Kaligo) are left out. Foreign currency fee is assumed at 3.25% where a card's fee isn't listed.</p>
+</main>
+<script src="data.js"></script><script src="engine.js"></script><script src="app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
